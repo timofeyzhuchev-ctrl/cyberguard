@@ -1,0 +1,39 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>CYBERGUARD · Костя Коропалов</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;color:#f3faff;background:radial-gradient(ellipse at 85% 15%,#0d4047,transparent 48%),#061923;font:17px/1.5 Arial,sans-serif;min-height:100vh}main{width:min(1080px,92%);margin:auto}nav,footer,form,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}nav,footer{padding:22px 0;border-bottom:1px solid #ffffff29}nav b{letter-spacing:1px}i,small,em,strong,a{color:#99efd2;font-style:normal}button,input{border-radius:12px;padding:14px 20px;font:inherit;color:inherit;border:1px solid #5a818a;background:#09232f}button{cursor:pointer;font-weight:bold}button:hover{border-color:#99efd2}button:active{transform:translateY(1px)}form button{background:#99efd2;color:#061923}input{min-width:0;flex:1;background:#04141d}h1{font-size:clamp(40px,6.5vw,84px);line-height:1.01;letter-spacing:-.05em;margin:20px 0}header{padding:6vh 0 3vh}p,footer{color:#bfced6;max-width:710px}section{padding:clamp(16px,3vw,36px);background:#0c2834;border:1px solid #31505b;border-radius:22px}form{margin:12px 0}.examples{display:flex;gap:16px;flex-wrap:wrap}.examples button{font-size:15px;background:transparent;color:#99efd2;border:0;padding:5px 0;text-decoration:underline;text-underline-offset:4px}article{margin-top:20px;border-top:1px solid #42616b;overflow-wrap:anywhere}h2{margin:16px 0 6px;font-size:24px}ul{padding-left:20px}li{margin:7px 0}footer{max-width:none;border:0;font-size:15px}details{margin-top:24px}summary{cursor:pointer}dialog{padding:0;width:100%;max-width:none;height:100dvh;max-height:none;background:#04141d;color:white;border:0}dialog[open]{display:flex;flex-direction:column;justify-content:center}img{width:100%;height:calc(100% - 78px);object-fit:contain}dialog .row{padding:10px 3%;justify-content:center}dialog button{padding:10px 16px}#score{font-size:30px} @media(max-width:600px){form{align-items:stretch;flex-direction:column}nav button,dialog button{padding:10px;font-size:14px}nav b{font-size:14px}footer{flex-wrap:wrap}header{padding-top:36px}.examples{gap:12px}dialog .row{gap:7px}}
+</style><main><nav><b>CYBER<i>GUARD</i></b><button id="show">Презентация</button></nav>
+<header><small>Индивидуальный проект по информатике · 10 класс</small><h1>Куда ведёт <em>ссылка?</em></h1><p>Узнайте, какой адрес прочитает браузер. Проверка проходит на устройстве. Приложение не открывает ссылку и не отправляет её на сервер.</p></header>
+<section><label for="url">Адрес сайта</label><form id="check"><input autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="off" inputmode="url" id="url" required placeholder="https://example.org"><button>Проверить</button></form>
+<div class="examples"><button>Обычный адрес</button><button>Пример с @</button><button>IP-адрес</button></div><div id="result" aria-live="polite"></div></section>
+<details><summary>Как считать баллы?</summary><p>За сведения пользователя перед @ начисляем 30 баллов, за HTTP и IP по 25, за международное имя в Punycode 20, за пять и более частей домена 15, за длину свыше 120 символов и слова входа по 10. Максимум 100. Веса выбраны для учебной демонстрации. Приложение не проверяет содержание страницы, репутацию и переадресации.</p></details>
+<footer><span>Автор проекта · Костя Коропалов</span><a href="https://github.com/timofeyzhuchev-ctrl/cyberguard">Код на GitHub</a></footer></main>
+<dialog id="deck" aria-label="Презентация"><img id="page" alt="Слайд"><div class="row"><button id="prev">Назад</button><span id="counter"></span><button id="next">Далее</button><button id="closeDeck">Закрыть</button></div></dialog>
+<script>
+const $=id=>document.getElementById(id);
+function analyze(raw){
+ raw=raw.trim();if(!/^https?:\/\/[^/\\?#]/i.test(raw)||/[\s\\]/.test(raw))throw Error();
+ const u=new URL(raw),h=u.hostname.replace(/\.$/,''),ip=/^\d+\.\d+\.\d+\.\d+$/.test(h)||h.startsWith('[');
+ const rules=[
+ [u.username||u.password,30,'Перед @ есть данные пользователя. Имя сайта находится после @.'],
+ [u.protocol==='http:',25,'HTTP не шифрует соединение.'],
+ [ip,25,'Вместо имени сайта указан IP-адрес.'],
+ [/(^|\.)xn--/.test(h),20,'Имя записано в Punycode. Проверьте похожие буквы.'],
+ [!ip&&h.split('.').length>=5,15,'В имени пять или больше частей. Проверьте окончание.'],
+ [u.href.length>120,10,'В адресе больше 120 символов.'],
+ [/login|verify|password|account/i.test(h+u.pathname),10,'В имени или пути встречается слово, связанное со входом в аккаунт.']
+ ].filter(r=>r[0]);
+ return {host:u.hostname,rules,score:Math.min(100,rules.reduce((n,r)=>n+r[1],0))}
+}
+const input=$('url'),out=$('result');input.oninput=()=>out.replaceChildren();
+$('check').onsubmit=e=>{e.preventDefault();out.replaceChildren();try{
+const {host,rules,score}=analyze(input.value);
+out.innerHTML='<article><h2>Хост ссылки</h2><strong dir="ltr"></strong><h2 id="score"></h2><ul></ul><p>Баллы условные. Даже при нуле безопасность сайта неизвестна. Если сомневаетесь, откройте сервис через знакомую закладку.</p></article>';
+out.querySelector('strong').textContent=host;$('score').textContent=score+' / 100 · '+(score>=50?'Повышенное внимание':score?'Проверьте адрес':'Признаков не найдено');$('score').style.color=score?'#ffca89':'#99efd2';
+for(const [,v,t] of rules){let li=document.createElement('li');li.textContent='+'+v+'  '+t;out.querySelector('ul').append(li)}
+}catch{out.textContent='Введите полный адрес с http:// или https:// без пробелов.'}};
+document.querySelectorAll('.examples button').forEach((b,i)=>b.onclick=()=>{input.value=['https://school.example/','http://school.example@demo.invalid/login','https://192.0.2.1/'][i];$('check').requestSubmit()});
+let n=1;function slide(i){n=Math.max(1,Math.min(12,i));$('page').src='slides/'+n+'.webp';$('page').alt='Слайд '+n;$('counter').textContent=n+' / 12';$('prev').disabled=n===1;$('next').disabled=n===12}
+$('show').onclick=()=>{slide(1);$('deck').showModal()};$('closeDeck').onclick=()=>$('deck').close();$('prev').onclick=()=>slide(n-1);$('next').onclick=()=>slide(n+1);$('page').onclick=()=>slide(n+1);
+document.onkeydown=e=>{if($('deck').open&&['ArrowLeft','ArrowRight'].includes(e.key))slide(n+(e.key==='ArrowLeft'?-1:1))};
+let x;$('page').ontouchstart=e=>x=e.touches[0].clientX;$('page').ontouchend=e=>{let d=x-e.changedTouches[0].clientX;if(Math.abs(d)>45)slide(n+Math.sign(d))};
+</script></html>
